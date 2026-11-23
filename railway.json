@@ -5,7 +5,8 @@
     "buildCommand": "pnpm build"
   },
   "deploy": {
+    "preDeployCommand": "node dist/db/migrate.js",
     "startCommand": "node dist/index.js",
-    "healthcheckPath": "/health"
+    "healthcheckPath": "/ready"
   }
 }

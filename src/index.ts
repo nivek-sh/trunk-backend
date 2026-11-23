@@ -1,16 +1,58 @@
 import { serve } from '@hono/node-server'
-import { Hono } from 'hono'
+import { createApp } from './app.ts'
+import { createValkeyCache } from './cache/valkey.ts'
+import { loadConfig } from './config.ts'
+import { createPgPool } from './db/pool.ts'
 
-const port = Number(process.env.PORT ?? 4000)
+const config = loadConfig()
+const pool = createPgPool(config.database)
+const cache = createValkeyCache(config.valkey)
 
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error('PORT debe ser un número entero entre 1 y 65535')
+const app = createApp({
+  pool,
+  cache,
+  readyDbTimeoutMs: config.readyDbTimeoutMs,
+})
+
+const server = serve({ fetch: app.fetch, port: config.port }, (address) => {
+  console.log(`Trunk Backend escuchando en el puerto ${address.port}`)
+})
+
+let shuttingDown = false
+
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) {
+    return
+  }
+  shuttingDown = true
+  console.log(`Recibida señal ${signal}, cerrando Trunk Backend...`)
+
+  const forceExitTimer = setTimeout(() => {
+    process.exit(1)
+  }, 5000)
+  forceExitTimer.unref()
+
+  await new Promise<void>((resolve) => {
+    server.close(() => resolve())
+    if ('closeAllConnections' in server && typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections()
+    } else if (
+      'closeIdleConnections' in server &&
+      typeof server.closeIdleConnections === 'function'
+    ) {
+      server.closeIdleConnections()
+    }
+  })
+
+  await Promise.allSettled([cache.close(), pool.end()])
+  clearTimeout(forceExitTimer)
+  process.exit(0)
 }
 
-const app = new Hono()
+process.on('SIGINT', () => {
+  void shutdown('SIGINT')
+})
 
-app.get('/health', (c) => c.json({ status: 'ok' }))
-
-serve({ fetch: app.fetch, port }, (address) => {
-  console.log(`Trunk Backend escuchando en el puerto ${address.port}`)
+process.on('SIGTERM', () => {
+  void shutdown('SIGTERM')
 })

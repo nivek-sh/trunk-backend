@@ -8,17 +8,29 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "node --watch src/index.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/index.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
+    "db:migrate:prod": "node dist/db/migrate.js",
+    "test": "node --test tests/config.test.ts tests/health-ready.test.ts",
+    "test:integration": "node --env-file-if-exists=.env --test tests/integration.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1175.0",
+    "@aws-sdk/s3-request-presigner": "^3.1175.0",
     "@hono/node-server": "^2.1.11",
-    "hono": "^4.13.21"
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.21",
+    "ioredis": "^6.1.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.3"
   }
 }
