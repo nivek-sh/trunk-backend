@@ -73,3 +73,7 @@ Variables explícitas requeridas en Railway:
 El fork de File Browser modela los archivos como rutas locales y recorre el sistema de archivos para mantener su índice. El diseño de Trunk parte de objetos de S3 y PostgreSQL como fuente de verdad. Cuando se implemente el catálogo en la fase 3, la API usará el cliente de Valkey con degradación transparente y el SDK de S3 para emitir URLs prefirmadas y transferir contenido directamente entre el navegador y S3. [AWS SDK para JavaScript y S3](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/migrate-s3.html)
 
 Para esta API, Node.js permite compartir herramientas con el frontend y montar en Hono el handler de Better Auth dentro del mismo servicio en la fase 2. [Integración de Better Auth con Hono](https://better-auth.com/docs/integrations/hono)
+
+## Licencia
+
+[MIT](./LICENSE).
